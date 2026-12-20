@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Christmas Card Maker</title>
+<meta name="claude:search" content="A Christmas card maker. Type a name and a message, pick a colour theme, and get a card image to share on WhatsApp Status or send to friends and family. Looks like a festive greeting card with a gold frame and string lights.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@1,600;1,800&family=DM+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#f7f3ec;--ink:#1d2a24;--mut:#5d6b64;--panel:#fffdf8;--line:#e2dacb;--red:#a3202f;--pine:#12372a;--gold:#c98f1a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a15;--ink:#f1ebdd;--mut:#a9b7af;--panel:#16251e;--line:#2b4036;--gold:#e3b04b}}
+:root[data-theme="dark"]{--bg:#0f1a15;--ink:#f1ebdd;--mut:#a9b7af;--panel:#16251e;--line:#2b4036;--gold:#e3b04b}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'DM Sans',system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+h1{font:italic 800 34px/1.1 'Fraunces',Georgia,serif;margin:4px 0 6px;color:var(--red)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) h1{color:#ff8a94}}
+p.sub{margin:0 0 18px;color:var(--mut)}
+.preview{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:18px}
+.preview img{display:block;width:100%;height:auto;border-radius:8px}
+.hint{font-size:13px;color:var(--mut);margin:8px 2px 2px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+textarea{min-height:96px;resize:vertical}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:7px 13px;cursor:pointer}
+.themes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.theme{height:54px;border-radius:10px;border:3px solid transparent;cursor:pointer;font:600 12px 'DM Sans';padding:0}
+.theme[aria-pressed="true"]{border-color:var(--gold)}
+.actions{display:grid;gap:10px;margin-top:22px}
+.btn{font:600 16px 'DM Sans',sans-serif;border:0;border-radius:12px;padding:14px;cursor:pointer}
+.go{background:#1f9d55;color:#fff}.alt{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.msg{min-height:20px;font-size:14px;color:var(--mut);margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Christmas card maker</h1>
+<p class="sub">Write a name and a message. Share the card on WhatsApp in one tap.</p>
+
+<div class="preview">
+  <img id="out" alt="Your Christmas card preview">
+  <p class="hint">Tap Download card, then post the image to your WhatsApp Status.</p>
+</div>
+
+<div class="row">
+  <div><label for="to">To</label><input id="to" value="Mummy" maxlength="24" autocomplete="off"></div>
+  <div><label for="from">From</label><input id="from" value="Martins" maxlength="24" autocomplete="off"></div>
+</div>
+
+<label for="text">Your message</label>
+<textarea id="text" maxlength="220"></textarea>
+<div class="chips" id="chips"></div>
+
+<label>Colour</label>
+<div class="themes" id="themes"></div>
+
+<div class="actions">
+  <button class="btn go" id="dl">Download card (image)</button>
+  <button class="btn go" id="wa">Share on WhatsApp</button>
+  <button class="btn alt" id="copy">Copy message text</button>
+</div>
+<div class="msg" id="msg" role="status"></div>
+</main>
+
+<script>
+const PRESETS=[
+ "Merry Christmas! May your home be full of joy, good food and people you love.",
+ "Wishing you peace, health and plenty of blessings this Christmas and all through the new year.",
+ "God has been faithful. Thank you for being part of my year. Enjoy the season!",
+ "Eat well, rest well and laugh a lot. Merry Christmas and a prosperous New Year!"
+];
+const THEMES=[
+ {n:"Pine",bg:["#12372a","#0b2219"],tx:"#f6ecd2",ac:"#e3b04b",lt:["#e3b04b","#ff6b6b","#f6ecd2"]},
+ {n:"Cranberry",bg:["#a3202f","#6d1220"],tx:"#fff3e6",ac:"#ffd27a",lt:["#ffd27a","#fff3e6","#8be0a4"]},
+ {n:"Midnight",bg:["#14213d","#0a1226"],tx:"#eef2fb",ac:"#f2c14e",lt:["#f2c14e","#9ec5ff","#ffffff"]},
+ {n:"Snow",bg:["#fbf6ec","#efe4cf"],tx:"#7a1624",ac:"#b98a1c",lt:["#a3202f","#b98a1c","#2d6a4f"]}
+];
+const $=id=>document.getElementById(id);
+let ti=0,blob=null;
+try{ti=+localStorage.getItem('xmas-theme')||0}catch(e){}
+$('text').value=PRESETS[0];
+
+PRESETS.forEach((p,i)=>{const b=document.createElement('button');b.className='chip';b.textContent='Message '+(i+1);b.onclick=()=>{$('text').value=p;draw()};$('chips').appendChild(b)});
+THEMES.forEach((t,i)=>{const b=document.createElement('button');b.className='theme';b.textContent=t.n;b.style.background='linear-gradient(135deg,'+t.bg[0]+','+t.bg[1]+')';b.style.color=t.tx;b.setAttribute('aria-pressed',i===ti);b.onclick=()=>{ti=i;try{localStorage.setItem('xmas-theme',i)}catch(e){}[...$('themes').children].forEach((c,j)=>c.setAttribute('aria-pressed',j===i));draw()};$('themes').appendChild(b)});
+
+function wrap(c,text,max){const w=text.split(/\s+/),L=[];let l='';for(const x of w){const t=l?l+' '+x:x;if(c.measureText(t).width>max&&l){L.push(l);l=x}else l=t}if(l)L.push(l);return L}
+
+function draw(){
+ const T=THEMES[ti],W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+ const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,T.bg[0]);g.addColorStop(1,T.bg[1]);c.fillStyle=g;c.fillRect(0,0,W,H);
+ // snow specks
+ let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+ c.fillStyle=T.ac;for(let i=0;i<70;i++){c.globalAlpha=.12+r()*.2;c.beginPath();c.arc(r()*W,r()*H,2+r()*5,0,7);c.fill()}c.globalAlpha=1;
+ // frame
+ c.strokeStyle=T.ac;c.lineWidth=5;c.strokeRect(50,50,W-100,H-100);c.lineWidth=2;c.strokeRect(68,68,W-136,H-136);
+ // string lights
+ c.strokeStyle=T.ac;c.lineWidth=3;c.beginPath();
+ const pts=[];for(let i=0;i<=8;i++){const x=110+i*(W-220)/8,y=150+(i%2?34:0);pts.push([x,y])}
+ c.moveTo(110,130);pts.forEach(p=>c.lineTo(p[0],p[1]-6));c.stroke();
+ pts.forEach((p,i)=>{c.fillStyle=T.lt[i%3];c.shadowColor=T.lt[i%3];c.shadowBlur=24;c.beginPath();c.ellipse(p[0],p[1]+14,16,22,0,0,7);c.fill()});c.shadowBlur=0;
+ c.textAlign='center';
+ // headline
+ c.fillStyle=T.ac;c.font="italic 800 150px Fraunces,Georgia,serif";c.fillText('Merry',W/2,420);
+ c.fillStyle=T.tx;c.fillText('Christmas',W/2,560);
+ // to
+ const to=$('to').value.trim(),from=$('from').value.trim();
+ c.fillStyle=T.ac;c.font="italic 600 54px Fraunces,Georgia,serif";c.fillText(to?'Dear '+to+',':'',W/2,680);
+ // message
+ c.fillStyle=T.tx;c.font="400 46px 'DM Sans',sans-serif";
+ const L=wrap(c,$('text').value.trim()||' ',W-260);let y=770;
+ L.slice(0,7).forEach(l=>{c.fillText(l,W/2,y);y+=66});
+ // sign
+ c.fillStyle=T.ac;c.font="italic 600 56px Fraunces,Georgia,serif";
+ c.fillText(from?'With love, '+from:'',W/2,H-170);
+ c.font="40px sans-serif";c.fillText('\u2726  \u2726  \u2726',W/2,H-110);
+ cv.toBlob(b=>{blob=b},'image/png');
+ $('out').src=cv.toDataURL('image/png');
+}
+
+function waText(){const to=$('to').value.trim(),f=$('from').value.trim();return (to?'Dear '+to+',\n\n':'')+$('text').value.trim()+'\n\n'+(f?'With love, '+f+' \uD83C\uDF84':'\uD83C\uDF84')}
+
+$('wa').onclick=async()=>{
+ const m=$('msg');m.textContent='';
+ try{
+  if(blob&&navigator.canShare){const f=new File([blob],'christmas-card.png',{type:'image/png'});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],text:waText()});return}}
+ }catch(e){if(e&&e.name==='AbortError')return}
+ window.open('https://wa.me/?text='+encodeURIComponent(waText()),'_blank');
+ m.textContent='Opened WhatsApp with your message. Press and hold the card above to save the image and attach it.';
+};
+$('dl').onclick=()=>{if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='christmas-card-'+($('to').value.trim()||'friend').replace(/[^a-z0-9]+/gi,'-')+'.png';document.body.appendChild(a);a.click();a.remove();$('msg').textContent='Card downloaded. Check your gallery or Downloads folder.'};
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(waText());$('msg').textContent='Message copied.'}
+ catch(e){$('msg').textContent='Could not copy. Select the message text and copy it manually.'}
+};
+['to','from','text'].forEach(id=>$(id).addEventListener('input',draw));
+(document.fonts&&document.fonts.load?Promise.all([document.fonts.load("italic 800 40px Fraunces"),document.fonts.load("italic 600 40px Fraunces"),document.fonts.load("400 40px 'DM Sans'")]).catch(()=>{}):Promise.resolve()).then(draw);
+draw();
+</script>
+</body>
+</html>
